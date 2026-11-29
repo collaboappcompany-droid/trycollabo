@@ -1,8 +1,9 @@
+SHA 40332996e2fc8a9ff033c7e9fa7f5199103253dd
 EXIT 0
 
 Running 9 tests using 1 worker
 
-(node:27658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:45090) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 
 [1/9] auth/confirm/test/journeys.spec.mjs:102:1 › unknown link shows expired and does not verify
@@ -11,8 +12,8 @@ Running 9 tests using 1 worker
 [4/9] auth/confirm/test/journeys.spec.mjs:207:1 › email change first link then both
 [5/9] auth/confirm/test/journeys.spec.mjs:245:1 › expired link
 [6/9] auth/confirm/test/journeys.spec.mjs:261:1 › network error keeps the button and the token
-[7/9] auth/confirm/test/journeys.spec.mjs:318:1 › hosted signup link and already used
-[8/9] auth/confirm/test/journeys.spec.mjs:349:1 › hosted recovery link
-[9/9] auth/confirm/test/journeys.spec.mjs:381:1 › hosted email change when the project sends the mail
+[7/9] auth/confirm/test/journeys.spec.mjs:351:1 › hosted signup link and already used
+[8/9] auth/confirm/test/journeys.spec.mjs:382:1 › hosted recovery link
+[9/9] auth/confirm/test/journeys.spec.mjs:415:1 › hosted email change when the project sends the mail
   3 skipped
   6 passed (2.2m)
