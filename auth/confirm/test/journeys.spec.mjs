@@ -1,0 +1,409 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+
+const mode = process.env.MODE || "local";
+const art = process.env.ARTIFACTS || "/tmp/53-web";
+const api = process.env.SUPABASE_URL || "";
+const anon = process.env.SUPABASE_ANON_KEY || "";
+const mailpit = process.env.MAILPIT_URL || "http://127.0.0.1:54324";
+const red = mode === "red";
+const local = mode === "local";
+const hosted = mode === "hosted";
+
+test.beforeAll(() => {
+  fs.mkdirSync(art + "/phone", { recursive: true });
+});
+
+function addr() {
+  return `t53${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@example.com`;
+}
+function pw() {
+  return `Aa1!${Math.random().toString(36).slice(2)}Z9q`;
+}
+function hostedConfig() {
+  const js = fs.readFileSync(new URL("../confirm.js", import.meta.url), "utf8");
+  return {
+    url: js.match(/HOSTED_URL = "([^"]+)"/)[1],
+    key: js.match(/HOSTED_KEY = "([^"]+)"/)[1],
+  };
+}
+async function call(base, key, path, { method = "POST", body, token } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      apikey: key,
+      Authorization: "Bearer " + (token || key),
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let json = {};
+  try { json = text ? JSON.parse(text) : {}; } catch { json = {}; }
+  return { status: res.status, json };
+}
+function hashOf(html, type) {
+  const text = String(html || "").replace(/&amp;/g, "&");
+  const found = text.match(new RegExp("token_hash=([^&\\\"'#\\s]+)&type=" + type, "i"));
+  if (!found) throw new Error("no " + type + " link");
+  return found[1];
+}
+async function inbox(to, type) {
+  const deadline = Date.now() + 25000;
+  while (Date.now() < deadline) {
+    const list = await fetch(mailpit + "/api/v1/messages").then((r) => r.json());
+    for (const row of list.messages || []) {
+      const tos = JSON.stringify(row.To || []);
+      if (!tos.toLowerCase().includes(to.toLowerCase())) continue;
+      const msg = await fetch(mailpit + "/api/v1/message/" + row.ID).then((r) => r.json());
+      const html = `${msg.HTML || ""}\n${msg.Text || ""}`;
+      if (!html.includes("type=" + type)) continue;
+      return hashOf(html, type);
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  throw new Error("no mail " + type);
+}
+async function newUser() {
+  const email = addr();
+  const password = pw();
+  const res = await call(api, anon, "/auth/v1/signup", { body: { email, password } });
+  const id = res.json.user && res.json.user.id;
+  if (!id) throw new Error("signup " + res.status);
+  return { email, password, id, token: await inbox(email, "signup") };
+}
+async function hook(page) {
+  if (local) await page.addInitScript((cfg) => { window.__COLLABO_SUPABASE__ = cfg; }, { url: api, key: anon });
+  const hit = { n: 0 };
+  page.on("request", (req) => { if (req.url().includes("/verify")) hit.n += 1; });
+  return hit;
+}
+async function shot(page, name) {
+  if (red) return;
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.screenshot({ path: `${art}/phone/${name}-${w}x${h}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+async function open(page, query) {
+  const hit = await hook(page);
+  const res = await page.goto("/auth/confirm/" + query);
+  if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+  return hit;
+}
+
+test("unknown link shows expired and does not verify", async ({ page }) => {
+  const hit = await open(page, "?token_hash=x&type=nope");
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+  expect(hit.n).toBe(0);
+  expect(page.url()).not.toContain("token_hash");
+  if (red) return;
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+  const js = await (await page.request.get("/auth/confirm/confirm.js")).text();
+  expect(js).not.toContain("service_role");
+  expect(js).not.toContain("email=");
+  await expect(page.getByRole("link", { name: "About Collabo" })).toHaveAttribute("href", "/");
+});
+
+test("signup confirm then confirmed, and a plain GET leaves the token", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const user = red ? null : await newUser();
+  const q = user ? `?token_hash=${user.token}&type=signup` : "?token_hash=x&type=signup";
+  if (user) {
+    const got = await page.request.get("/auth/confirm/" + q);
+    expect(got.status()).toBe(200);
+    expect(await got.text()).not.toContain(user.token);
+    const denied = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
+    expect(denied.status).not.toBe(200);
+  }
+  const hit = await open(page, q);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  expect(hit.n).toBe(0);
+  expect(page.url()).not.toContain("token_hash");
+  if (red) return;
+  await shot(page, "01-signup-before");
+  let release;
+  const hold = new Promise((r) => { release = r; });
+  await page.route("**/auth/v1/verify**", async (route) => { await hold; await route.continue(); });
+  const tap = page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByRole("button", { name: "Confirming" })).toBeVisible();
+  await shot(page, "02-signup-working");
+  release();
+  await tap;
+  await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+  await expect(page.getByText("Go back to Collabo on your phone and log in.")).toBeVisible();
+  expect(hit.n).toBe(1);
+  const bag = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(bag).not.toContain("access_token");
+  await shot(page, "03-signup-done");
+  const ok = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
+  expect(ok.status).toBe(200);
+  await open(page, q);
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+  await shot(page, "12-already-used");
+});
+
+test("reset password form, mismatch, then done and old session revoked", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  test.setTimeout(120000);
+  const user = red ? null : await newUser();
+  if (user) await call(api, anon, "/auth/v1/verify", { body: { type: "signup", token_hash: user.token } });
+  const prior = user && await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
+  const token = user && await (await call(api, anon, "/auth/v1/recover", { body: { email: user.email } }), inbox(user.email, "recovery"));
+  const q = token ? `?token_hash=${token}&type=recovery` : "?token_hash=x&type=recovery";
+  const hit = await open(page, q);
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  expect(hit.n).toBe(0);
+  if (red) return;
+  await shot(page, "04-reset-before");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  await expect(page.getByText("For " + user.email)).toBeVisible();
+  await expect(page.locator("#pw2")).toHaveAttribute("enterkeyhint", "go");
+  await shot(page, "05-reset-form");
+  await page.locator("#pw1").fill("long-enough-1");
+  await page.locator("#pw2").fill("long-enough-2");
+  await page.locator("#save").click();
+  await expect(page.getByText("Passwords don't match.")).toBeVisible();
+  await expect(page.locator("#pw2")).toBeFocused();
+  await shot(page, "06-reset-mismatch");
+  await page.setViewportSize({ width: 375, height: 667 });
+  const boxes = {
+    pw1: await page.locator("#pw1").boundingBox(),
+    pw2: await page.locator("#pw2").boundingBox(),
+    save: await page.locator("#save").boundingBox(),
+  };
+  fs.writeFileSync(art + "/phone-boxes-375.json", JSON.stringify(boxes));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#pw1").fill(user.password);
+  await page.locator("#pw2").fill(user.password);
+  await page.locator("#save").click();
+  await expect(page.getByText("Choose a different password.")).toBeVisible();
+  const next = pw();
+  await page.locator("#pw1").fill(next);
+  await page.locator("#pw2").fill(next);
+  await page.locator("#save").click();
+  await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
+  await expect(page.getByText("Any other devices have been signed out.")).toBeVisible();
+  await shot(page, "07-reset-done");
+  const again = await call(api, anon, "/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: prior.json.refresh_token } });
+  expect(again.status).not.toBe(200);
+  const relog = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: next } });
+  expect(relog.status).toBe(200);
+});
+
+test("email change first link then both", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const user = red ? null : await newUser();
+  let q = "?token_hash=x&type=email_change";
+  let second = q;
+  let next = "";
+  if (user) {
+    await call(api, anon, "/auth/v1/verify", { body: { type: "signup", token_hash: user.token } });
+    const session = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
+    next = addr();
+    const changed = await call(api, anon, "/auth/v1/user", {
+      method: "PUT",
+      token: session.json.access_token,
+      body: { email: next },
+    });
+    if (changed.status >= 400) throw new Error("email change " + changed.status);
+    const a = await inbox(next, "email_change");
+    const b = await inbox(user.email, "email_change");
+    q = `?token_hash=${a}&type=email_change`;
+    second = `?token_hash=${b}&type=email_change`;
+  }
+  const hit = await open(page, q);
+  await expect(page.getByRole("heading", { name: "Confirm your email change" })).toBeVisible();
+  expect(hit.n).toBe(0);
+  if (red) return;
+  await shot(page, "08-email-before");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "One more step" })).toBeVisible();
+  await shot(page, "09-email-one-more");
+  await open(page, second);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
+  await expect(page.getByText("Your Collabo email is now " + next + ".")).toBeVisible();
+  await shot(page, "10-email-changed");
+  const bag = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(bag).not.toContain("access_token");
+});
+
+test("expired link", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  test.setTimeout(180000);
+  const user = red ? null : await newUser();
+  if (user) await new Promise((r) => setTimeout(r, 130000));
+  const q = user ? `?token_hash=${user.token}&type=signup` : "?token_hash=x&type=signup";
+  await open(page, q);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  if (red) return;
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+  await shot(page, "11-expired");
+  const denied = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
+  expect(denied.status).not.toBe(200);
+});
+
+test("network error keeps the button and the token", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const user = red ? null : await newUser();
+  const q = user ? `?token_hash=${user.token}&type=signup` : "?token_hash=x&type=signup";
+  await open(page, q);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  if (red) return;
+  await page.route("**/auth/v1/verify**", (route) => route.abort());
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Couldn't confirm. Check your connection and try again.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm email" })).toBeEnabled();
+  await shot(page, "13-network-error");
+  await page.unroute("**/auth/v1/verify**");
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+});
+
+async function mailAccount() {
+  const domains = await fetch("https://api.mail.tm/domains").then((r) => r.json());
+  const domain = domains["hydra:member"][0].domain;
+  const address = `t53${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}@${domain}`;
+  const password = pw();
+  const made = await fetch("https://api.mail.tm/accounts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address, password }),
+  });
+  if (!made.ok) throw new Error("inbox " + made.status);
+  const tok = await fetch("https://api.mail.tm/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address, password }),
+  }).then((r) => r.json());
+  return { address, password, token: tok.token };
+}
+async function pollTm(box, type) {
+  const deadline = Date.now() + 90000;
+  while (Date.now() < deadline) {
+    const list = await fetch("https://api.mail.tm/messages", {
+      headers: { Authorization: "Bearer " + box.token },
+    }).then((r) => r.json());
+    for (const row of list["hydra:member"] || []) {
+      const msg = await fetch("https://api.mail.tm/messages/" + row.id, {
+        headers: { Authorization: "Bearer " + box.token },
+      }).then((r) => r.json());
+      const html = `${msg.html || ""}\n${msg.text || ""}`;
+      if (!html.includes("type=" + type)) continue;
+      return "?token_hash=" + hashOf(html, type) + "&type=" + type;
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("no hosted mail " + type);
+}
+function remember(email, id) {
+  fs.appendFileSync(art + "/hosted-users.txt", `email: ${email}\nauth user id: ${id || "missing"}\n`);
+}
+
+test("hosted signup link and already used", async ({ page }) => {
+  test.skip(!hosted && !red, "hosted journey");
+  let q = "?token_hash=x&type=signup";
+  if (hosted) {
+    const box = await mailAccount();
+    const cfg = hostedConfig();
+    const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
+    remember(box.address, res.json.user && res.json.user.id);
+    if (!(res.json.user && res.json.user.id)) throw new Error("hosted signup " + res.status);
+    q = await pollTm(box, "signup");
+    const got = await page.request.get("/auth/confirm/" + q);
+    expect(got.status()).toBe(200);
+    const denied = await call(cfg.url, cfg.key, "/auth/v1/token?grant_type=password", { body: { email: box.address, password: box.password } });
+    expect(denied.status).not.toBe(200);
+    const hit = await open(page, q);
+    await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+    expect(hit.n).toBe(0);
+    await page.getByRole("button", { name: "Confirm email" }).click();
+    await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+    const ok = await call(cfg.url, cfg.key, "/auth/v1/token?grant_type=password", { body: { email: box.address, password: box.password } });
+    expect(ok.status).toBe(200);
+    await open(page, q);
+    await page.getByRole("button", { name: "Confirm email" }).click();
+    await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+    return;
+  }
+  await open(page, q);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+});
+
+test("hosted recovery link", async ({ page }) => {
+  test.skip(!hosted && !red, "hosted journey");
+  if (red) {
+    await open(page, "?token_hash=x&type=recovery");
+    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+    return;
+  }
+  const box = await mailAccount();
+  const cfg = hostedConfig();
+  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
+  remember(box.address, res.json.user && res.json.user.id);
+  const signupQ = await pollTm(box, "signup");
+  const token = new URLSearchParams(signupQ.slice(1)).get("token_hash");
+  await call(cfg.url, cfg.key, "/auth/v1/verify", { body: { type: "signup", token_hash: token } });
+  const sent = await call(cfg.url, cfg.key, "/auth/v1/recover", { body: { email: box.address } });
+  if (sent.status >= 400) throw new Error("hosted recover " + sent.status);
+  const q = await pollTm(box, "recovery");
+  const hit = await open(page, q);
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  expect(hit.n).toBe(0);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  const next = pw();
+  await page.locator("#pw1").fill(next);
+  await page.locator("#pw2").fill(next);
+  await page.locator("#save").click();
+  await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
+  const ok = await call(cfg.url, cfg.key, "/auth/v1/token?grant_type=password", { body: { email: box.address, password: next } });
+  expect(ok.status).toBe(200);
+});
+
+test("hosted email change when the project sends the mail", async ({ page }) => {
+  test.skip(!hosted && !red, "hosted journey");
+  if (red) {
+    await open(page, "?token_hash=x&type=email_change");
+    await expect(page.getByRole("heading", { name: "Confirm your email change" })).toBeVisible();
+    return;
+  }
+  const box = await mailAccount();
+  const other = await mailAccount();
+  const cfg = hostedConfig();
+  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
+  remember(box.address, res.json.user && res.json.user.id);
+  remember(other.address, "pending email-change target, no auth id until the change lands");
+  const signupQ = await pollTm(box, "signup");
+  await call(cfg.url, cfg.key, "/auth/v1/verify", { body: { type: "signup", token_hash: new URLSearchParams(signupQ.slice(1)).get("token_hash") } });
+  const session = await call(cfg.url, cfg.key, "/auth/v1/token?grant_type=password", { body: { email: box.address, password: box.password } });
+  const changed = await call(cfg.url, cfg.key, "/auth/v1/user", {
+    method: "PUT",
+    token: session.json.access_token,
+    body: { email: other.address },
+  });
+  if (changed.status >= 400) {
+    fs.appendFileSync(art + "/hosted-email-change.txt", "email change status " + changed.status + "\n");
+    test.skip(true, "hosted email change returned " + changed.status);
+  }
+  const links = [];
+  links.push(await pollTm(other, "email_change"));
+  try { links.push(await pollTm(box, "email_change")); } catch { /* single confirmation */ }
+  await open(page, links[0]);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  if (links.length === 1) {
+    await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
+    return;
+  }
+  await expect(page.getByRole("heading", { name: "One more step" })).toBeVisible();
+  await open(page, links[1]);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
+  await expect(page.getByText(other.address)).toBeVisible();
+});
