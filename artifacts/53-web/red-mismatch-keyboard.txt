@@ -1,0 +1,42 @@
+SHA page 89c8ede87e13deca8995fe08c47fe2afffb5805f
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 1
+
+
+Running 1 test using 1 worker
+
+(node:7095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7095) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+viewport 375x363 {"active":"pw2","bottom":376.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+viewport 390x363 {"active":"pw2","bottom":376.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+  1) journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm ───────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 363
+    Received:    376.1
+
+      393 |   for (const row of rows) {
+      394 |     expect(row.active).toBe("pw2");
+    > 395 |     expect(row.bottom).toBeLessThanOrEqual(row.limit);
+          |                        ^
+      396 |     expect(row.pw2.style).toBe("solid");
+      397 |     expect(row.pw2.width).not.toBe("0px");
+      398 |     expect(row.pw1.style).toBe("none");
+        at /agent/repos/trycollabo/auth/confirm/test/journeys.spec.mjs:395:24
+
+    Error Context: ../../../../../../tmp/pw-results/journeys-mismatch-error-st-d0886-board-with-focus-on-confirm/error-context.md
+
+
+  1 failed
+    journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm ────────

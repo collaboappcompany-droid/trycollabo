@@ -1,0 +1,22 @@
+SHA page f6ca39f650832c72105b782aae948fbcfbbc06e5
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 0
+
+
+Running 1 test using 1 worker
+
+(node:7680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7680) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+viewport 375x363 {"active":"pw2","bottom":191.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+viewport 390x363 {"active":"pw2","bottom":191.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+  1 passed (1.0s)

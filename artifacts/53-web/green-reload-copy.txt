@@ -1,0 +1,22 @@
+SHA page f6ca39f650832c72105b782aae948fbcfbbc06e5
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 0
+
+
+Running 1 test using 1 worker
+
+(node:7567) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7567) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+viewport 375x667 expired 0 reopen 1 lede 1
+
+viewport 390x844 expired 0 reopen 1 lede 1
+
+  1 passed (855ms)

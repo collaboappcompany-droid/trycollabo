@@ -1,0 +1,57 @@
+SHA page 89c8ede87e13deca8995fe08c47fe2afffb5805f
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 1
+
+
+Running 1 test using 1 worker
+
+(node:7285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7285) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email
+mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email
+dom email count 1
+
+lede starts For 1
+
+ocr redacted:
+
+COLLABO
+Choose a new password
+For [redacted]
+New password
+©
+At least 8 characters
+Confirm password
+©
+Collabo - The Creative Network
+About Collabo Terms Privacy
+
+ocr redacted tokens 1
+
+  1) mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email ─────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      144 |   console.log("ocr redacted tokens " + (text.match(/\[redacted\]/g) || []).length);
+      145 |   if (raw) {
+    > 146 |     expect(domEmails).toBe(0);
+          |                       ^
+      147 |     return;
+      148 |   }
+      149 |   const ratio = maskRatio(file, box, 390);
+        at /agent/repos/trycollabo/e2e/mask-proof.spec.mjs:146:23
+
+    Error Context: ../../../../tmp/pw-mask-results/mask-proof-reset-form-screenshot-hides-the-account-email/error-context.md
+
+
+  1 failed
+    mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email ──────────────────────
