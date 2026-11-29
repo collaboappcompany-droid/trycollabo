@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 
 const mode = process.env.MODE || "local";
@@ -64,13 +65,18 @@ async function inbox(to, type) {
   }
   throw new Error("no mail " + type);
 }
+function userOf(json) {
+  if (json && json.user && json.user.id) return json.user;
+  if (json && json.id) return json;
+  return null;
+}
 async function newUser() {
   const email = addr();
   const password = pw();
   const res = await call(api, anon, "/auth/v1/signup", { body: { email, password } });
-  const id = res.json.user && res.json.user.id;
-  if (!id) throw new Error("signup " + res.status);
-  return { email, password, id, token: await inbox(email, "signup") };
+  const user = userOf(res.json);
+  if (!user) throw new Error("signup " + res.status);
+  return { email, password, id: user.id, token: await inbox(email, "signup") };
 }
 async function hook(page) {
   if (local) await page.addInitScript((cfg) => { window.__COLLABO_SUPABASE__ = cfg; }, { url: api, key: anon });
@@ -115,6 +121,9 @@ test("signup confirm then confirmed, and a plain GET leaves the token", async ({
     const got = await page.request.get("/auth/confirm/" + q);
     expect(got.status()).toBe(200);
     expect(await got.text()).not.toContain(user.token);
+    const curl = execFileSync("curl", ["-sI", "http://127.0.0.1:4173/auth/confirm/" + q], { encoding: "utf8" });
+    fs.writeFileSync(art + "/green-local-curl-headers.txt", curl.replace(/token_hash=\S+/g, "token_hash=[REDACTED]"));
+    expect(curl).toMatch(/^HTTP\/1\.[01] 200/);
     const denied = await call(api, anon, "/auth/v1/token?grant_type=password", { body: { email: user.email, password: user.password } });
     expect(denied.status).not.toBe(200);
   }
@@ -266,39 +275,72 @@ test("network error keeps the button and the token", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
 });
 
+let tmDomain = "";
 async function mailAccount() {
-  const domains = await fetch("https://api.mail.tm/domains").then((r) => r.json());
-  const domain = domains["hydra:member"][0].domain;
+  for (let i = 0; i < 5 && !tmDomain; i++) {
+    const res = await fetch("https://api.mail.tm/domains");
+    const data = res.ok ? await res.json().catch(() => null) : null;
+    tmDomain = data && data["hydra:member"] && data["hydra:member"][0] && data["hydra:member"][0].domain;
+    if (!tmDomain) await new Promise((r) => setTimeout(r, 5000));
+  }
+  if (!tmDomain) throw new Error("inbox domains");
+  const domain = tmDomain;
   const address = `t53${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}@${domain}`;
   const password = pw();
-  const made = await fetch("https://api.mail.tm/accounts", {
+  let made = await fetch("https://api.mail.tm/accounts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ address, password }),
   });
+  if (made.status === 429) {
+    await new Promise((r) => setTimeout(r, 8000));
+    made = await fetch("https://api.mail.tm/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address, password }),
+    });
+  }
   if (!made.ok) throw new Error("inbox " + made.status);
-  const tok = await fetch("https://api.mail.tm/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ address, password }),
-  }).then((r) => r.json());
-  return { address, password, token: tok.token };
+  let token = "";
+  for (let i = 0; i < 4 && !token; i++) {
+    const res = await fetch("https://api.mail.tm/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address, password }),
+    });
+    const data = res.ok ? await res.json().catch(() => null) : null;
+    token = data && data.token || "";
+    if (!token) await new Promise((r) => setTimeout(r, 4000));
+  }
+  if (!token) throw new Error("inbox token");
+  return { address, password, token };
 }
 async function pollTm(box, type) {
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
-    const list = await fetch("https://api.mail.tm/messages", {
+    const res = await fetch("https://api.mail.tm/messages", {
       headers: { Authorization: "Bearer " + box.token },
-    }).then((r) => r.json());
+    });
+    if (!res.ok) {
+      await new Promise((r) => setTimeout(r, 4000));
+      continue;
+    }
+    const list = await res.json().catch(() => null);
+    if (!list) {
+      await new Promise((r) => setTimeout(r, 4000));
+      continue;
+    }
     for (const row of list["hydra:member"] || []) {
-      const msg = await fetch("https://api.mail.tm/messages/" + row.id, {
+      const got = await fetch("https://api.mail.tm/messages/" + row.id, {
         headers: { Authorization: "Bearer " + box.token },
-      }).then((r) => r.json());
+      });
+      const msg = got.ok ? await got.json().catch(() => null) : null;
+      if (!msg) continue;
       const html = `${msg.html || ""}\n${msg.text || ""}`;
       if (!html.includes("type=" + type)) continue;
       return "?token_hash=" + hashOf(html, type) + "&type=" + type;
     }
-    await new Promise((r) => setTimeout(r, 2000));
+    await new Promise((r) => setTimeout(r, 5000));
   }
   throw new Error("no hosted mail " + type);
 }
@@ -312,9 +354,10 @@ test("hosted signup link and already used", async ({ page }) => {
   if (hosted) {
     const box = await mailAccount();
     const cfg = hostedConfig();
-    const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
-    remember(box.address, res.json.user && res.json.user.id);
-    if (!(res.json.user && res.json.user.id)) throw new Error("hosted signup " + res.status);
+    const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password, data: { age_confirmed: true } } });
+    const made = userOf(res.json);
+    remember(box.address, made && made.id);
+    if (!made) throw new Error("hosted signup " + res.status);
     q = await pollTm(box, "signup");
     const got = await page.request.get("/auth/confirm/" + q);
     expect(got.status()).toBe(200);
@@ -345,8 +388,10 @@ test("hosted recovery link", async ({ page }) => {
   }
   const box = await mailAccount();
   const cfg = hostedConfig();
-  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
-  remember(box.address, res.json.user && res.json.user.id);
+  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password, data: { age_confirmed: true } } });
+  const made = userOf(res.json);
+  remember(box.address, made && made.id);
+  if (!made) throw new Error("hosted signup " + res.status);
   const signupQ = await pollTm(box, "signup");
   const token = new URLSearchParams(signupQ.slice(1)).get("token_hash");
   await call(cfg.url, cfg.key, "/auth/v1/verify", { body: { type: "signup", token_hash: token } });
@@ -377,8 +422,10 @@ test("hosted email change when the project sends the mail", async ({ page }) => 
   const box = await mailAccount();
   const other = await mailAccount();
   const cfg = hostedConfig();
-  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password } });
-  remember(box.address, res.json.user && res.json.user.id);
+  const res = await call(cfg.url, cfg.key, "/auth/v1/signup", { body: { email: box.address, password: box.password, data: { age_confirmed: true } } });
+  const made = userOf(res.json);
+  remember(box.address, made && made.id);
+  if (!made) throw new Error("hosted signup " + res.status);
   remember(other.address, "pending email-change target, no auth id until the change lands");
   const signupQ = await pollTm(box, "signup");
   await call(cfg.url, cfg.key, "/auth/v1/verify", { body: { type: "signup", token_hash: new URLSearchParams(signupQ.slice(1)).get("token_hash") } });
@@ -397,11 +444,14 @@ test("hosted email change when the project sends the mail", async ({ page }) => 
   try { links.push(await pollTm(box, "email_change")); } catch { /* single confirmation */ }
   await open(page, links[0]);
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  if (links.length === 1) {
-    await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
+  const step = page.getByRole("heading", { name: "One more step" });
+  const done = page.getByRole("heading", { name: "Email changed" });
+  await expect(step.or(done)).toBeVisible();
+  if (await done.isVisible()) {
+    await expect(page.getByText(other.address)).toBeVisible();
     return;
   }
-  await expect(page.getByRole("heading", { name: "One more step" })).toBeVisible();
+  if (links.length < 2) links.push(await pollTm(box, "email_change"));
   await open(page, links[1]);
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();

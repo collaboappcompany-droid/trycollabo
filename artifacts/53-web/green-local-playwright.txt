@@ -1,0 +1,18 @@
+EXIT 0
+
+Running 9 tests using 1 worker
+
+(node:27658) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/9] auth/confirm/test/journeys.spec.mjs:102:1 › unknown link shows expired and does not verify
+[2/9] auth/confirm/test/journeys.spec.mjs:116:1 › signup confirm then confirmed, and a plain GET leaves the token
+[3/9] auth/confirm/test/journeys.spec.mjs:158:1 › reset password form, mismatch, then done and old session revoked
+[4/9] auth/confirm/test/journeys.spec.mjs:207:1 › email change first link then both
+[5/9] auth/confirm/test/journeys.spec.mjs:245:1 › expired link
+[6/9] auth/confirm/test/journeys.spec.mjs:261:1 › network error keeps the button and the token
+[7/9] auth/confirm/test/journeys.spec.mjs:318:1 › hosted signup link and already used
+[8/9] auth/confirm/test/journeys.spec.mjs:349:1 › hosted recovery link
+[9/9] auth/confirm/test/journeys.spec.mjs:381:1 › hosted email change when the project sends the mail
+  3 skipped
+  6 passed (2.2m)
