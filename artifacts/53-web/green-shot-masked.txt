@@ -1,0 +1,42 @@
+SHA page f6ca39f650832c72105b782aae948fbcfbbc06e5
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 0
+
+
+Running 2 tests using 1 worker
+
+(node:7794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/2] mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email
+mask-proof.spec.mjs:124:1 › reset form screenshot hides the account email
+dom email count 1
+
+lede starts For 1
+
+ocr redacted:
+
+Choose a new password
+New password
+
+®
+At least 8 characters
+Confirm password
+
+®
+Collabo - The Creative Network
+About Collabo Terms Privacy
+
+ocr redacted tokens 0
+
+mask selector #lede
+
+mask pixel ratio 1.0000
+
+[2/2] mask-proof.spec.mjs:168:1 › email changed screenshot hides the account email
+  2 passed (2.5s)

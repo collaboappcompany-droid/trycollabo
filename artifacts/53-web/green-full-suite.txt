@@ -1,0 +1,41 @@
+SHA page f6ca39f650832c72105b782aae948fbcfbbc06e5
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 0
+
+
+Running 14 tests using 1 worker
+
+(node:8026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:8026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/14] journeys.spec.mjs:109:1 › unknown link shows expired and does not verify
+[2/14] journeys.spec.mjs:128:1 › signup confirm then confirmed, and a plain GET leaves the token
+[3/14] journeys.spec.mjs:170:1 › reset password form, mismatch, then done and old session revoked
+[4/14] journeys.spec.mjs:219:1 › email change first link then both
+[5/14] journeys.spec.mjs:257:1 › expired link
+[6/14] journeys.spec.mjs:295:1 › recovery session is not kept after verify and a reload
+[7/14] journeys.spec.mjs:325:1 › verifyOtp 429 shows the error state
+[8/14] journeys.spec.mjs:330:1 › verifyOtp 500 shows the error state
+[9/14] journeys.spec.mjs:335:1 › network error keeps the button and the token
+[10/14] journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+journeys.spec.mjs:352:1 › mismatch error stays above the keyboard with focus on confirm
+viewport 375x363 {"active":"pw2","bottom":191.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+viewport 390x363 {"active":"pw2","bottom":191.1,"limit":363,"pw1":{"style":"none","width":"0px"},"pw2":{"style":"solid","width":"2px"}}
+
+[11/14] journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+viewport 375x667 expired 0 reopen 1 lede 1
+
+viewport 390x844 expired 0 reopen 1 lede 1
+
+[12/14] journeys.spec.mjs:506:1 › hosted signup link and already used
+[13/14] journeys.spec.mjs:537:1 › hosted recovery link
+[14/14] journeys.spec.mjs:570:1 › hosted email change when the project sends the mail
+  3 skipped
+  11 passed (2.3m)

@@ -1,0 +1,42 @@
+SHA page 89c8ede87e13deca8995fe08c47fe2afffb5805f
+SHA test 984fceb91e732ba8abe2cfb92a1282eb0dfd26a1
+EXIT 1
+
+
+Running 1 test using 1 worker
+
+(node:7193) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:7193) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+journeys.spec.mjs:402:1 › reload before the tap says to open the email link
+viewport 375x667 expired 1 reopen 0 lede 0
+
+viewport 390x844 expired 1 reopen 0 lede 0
+
+  1) journeys.spec.mjs:402:1 › reload before the tap says to open the email link ───────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      422 |   }
+      423 |   for (const row of rows) {
+    > 424 |     expect(row.expired).toBe(0);
+          |                         ^
+      425 |     expect(row.reopen).toBe(1);
+      426 |     expect(row.ledeOk).toBe(1);
+      427 |   }
+        at /agent/repos/trycollabo/auth/confirm/test/journeys.spec.mjs:424:25
+
+    Error Context: ../../../../../../tmp/pw-results/journeys-reload-before-the-tap-says-to-open-the-email-link/error-context.md
+
+
+  1 failed
+    journeys.spec.mjs:402:1 › reload before the tap says to open the email link ────────────────────

@@ -1,0 +1,27 @@
+SHA 89c8ede87e13deca8995fe08c47fe2afffb5805f
+EXIT 0
+
+Running 12 tests using 1 worker
+
+(node:9232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:9232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/12] auth/confirm/test/journeys.spec.mjs:108:1 › unknown link shows expired and does not verify
+[2/12] auth/confirm/test/journeys.spec.mjs:127:1 › signup confirm then confirmed, and a plain GET leaves the token
+[3/12] auth/confirm/test/journeys.spec.mjs:169:1 › reset password form, mismatch, then done and old session revoked
+[4/12] auth/confirm/test/journeys.spec.mjs:218:1 › email change first link then both
+[5/12] auth/confirm/test/journeys.spec.mjs:256:1 › expired link
+[6/12] auth/confirm/test/journeys.spec.mjs:294:1 › recovery session is not kept after verify and a reload
+[7/12] auth/confirm/test/journeys.spec.mjs:324:1 › verifyOtp 429 shows the error state
+[8/12] auth/confirm/test/journeys.spec.mjs:329:1 › verifyOtp 500 shows the error state
+[9/12] auth/confirm/test/journeys.spec.mjs:334:1 › network error keeps the button and the token
+[10/12] auth/confirm/test/journeys.spec.mjs:425:1 › hosted signup link and already used
+[11/12] auth/confirm/test/journeys.spec.mjs:456:1 › hosted recovery link
+[12/12] auth/confirm/test/journeys.spec.mjs:489:1 › hosted email change when the project sends the mail
+  3 skipped
+  9 passed (2.3m)

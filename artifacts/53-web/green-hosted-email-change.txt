@@ -1,0 +1,10 @@
+SHA 40332996e2fc8a9ff033c7e9fa7f5199103253dd
+EXIT 0
+
+Running 1 test using 1 worker
+
+(node:47148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/1] auth/confirm/test/journeys.spec.mjs:415:1 › hosted email change when the project sends the mail
+  1 passed (35.5s)

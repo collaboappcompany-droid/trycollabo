@@ -1,0 +1,204 @@
+SHA bdf0dfe97845835c0e5452e46012bc171ba7dd10
+EXIT 1
+
+Running 9 tests using 1 worker
+
+(node:41508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/9] auth/confirm/test/journeys.spec.mjs:96:1 › unknown link shows expired and does not verify
+  1) auth/confirm/test/journeys.spec.mjs:96:1 › unknown link shows expired and does not verify ─────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:97:15
+
+    Error Context: ../pw-results/journeys-unknown-link-shows-expired-and-does-not-verify/error-context.md
+
+
+(node:41590) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[2/9] auth/confirm/test/journeys.spec.mjs:110:1 › signup confirm then confirmed, and a plain GET leaves the token
+  2) auth/confirm/test/journeys.spec.mjs:110:1 › signup confirm then confirmed, and a plain GET leaves the token 
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:121:15
+
+    Error Context: ../pw-results/journeys-signup-confirm-th-f6f5d--plain-GET-leaves-the-token/error-context.md
+
+
+(node:41676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/9] auth/confirm/test/journeys.spec.mjs:149:1 › reset password form, mismatch, then done and old session revoked
+  3) auth/confirm/test/journeys.spec.mjs:149:1 › reset password form, mismatch, then done and old session revoked 
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:157:15
+
+    Error Context: ../pw-results/journeys-reset-password-fo-93b81-one-and-old-session-revoked/error-context.md
+
+
+(node:41755) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[4/9] auth/confirm/test/journeys.spec.mjs:198:1 › email change first link then both
+  4) auth/confirm/test/journeys.spec.mjs:198:1 › email change first link then both ─────────────────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:219:15
+
+    Error Context: ../pw-results/journeys-email-change-first-link-then-both/error-context.md
+
+
+(node:41834) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[5/9] auth/confirm/test/journeys.spec.mjs:236:1 › expired link
+  5) auth/confirm/test/journeys.spec.mjs:236:1 › expired link ──────────────────────────────────────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:242:3
+
+    Error Context: ../pw-results/journeys-expired-link/error-context.md
+
+
+(node:41914) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[6/9] auth/confirm/test/journeys.spec.mjs:252:1 › network error keeps the button and the token
+  6) auth/confirm/test/journeys.spec.mjs:252:1 › network error keeps the button and the token ──────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:256:3
+
+    Error Context: ../pw-results/journeys-network-error-keeps-the-button-and-the-token/error-context.md
+
+
+(node:41997) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[7/9] auth/confirm/test/journeys.spec.mjs:309:1 › hosted signup link and already used
+  7) auth/confirm/test/journeys.spec.mjs:309:1 › hosted signup link and already used ───────────────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:335:3
+
+    Error Context: ../pw-results/journeys-hosted-signup-link-and-already-used/error-context.md
+
+
+(node:42078) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[8/9] auth/confirm/test/journeys.spec.mjs:339:1 › hosted recovery link
+  8) auth/confirm/test/journeys.spec.mjs:339:1 › hosted recovery link ──────────────────────────────
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:342:5
+
+    Error Context: ../pw-results/journeys-hosted-recovery-link/error-context.md
+
+
+(node:42157) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[9/9] auth/confirm/test/journeys.spec.mjs:370:1 › hosted email change when the project sends the mail
+  9) auth/confirm/test/journeys.spec.mjs:370:1 › hosted email change when the project sends the mail 
+
+    Error: GET /auth/confirm/ status 404
+
+      90 |   const hit = await hook(page);
+      91 |   const res = await page.goto("/auth/confirm/" + query);
+    > 92 |   if (res && res.status() >= 400) throw new Error("GET /auth/confirm/ status " + res.status());
+         |                                         ^
+      93 |   return hit;
+      94 | }
+      95 |
+        at open (/tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:92:41)
+        at /tmp/red-at-bdf0dfe/auth/confirm/test/journeys.spec.mjs:373:5
+
+    Error Context: ../pw-results/journeys-hosted-email-change-when-the-project-sends-the-mail/error-context.md
+
+
+  9 failed
+    auth/confirm/test/journeys.spec.mjs:96:1 › unknown link shows expired and does not verify ──────
+    auth/confirm/test/journeys.spec.mjs:110:1 › signup confirm then confirmed, and a plain GET leaves the token 
+    auth/confirm/test/journeys.spec.mjs:149:1 › reset password form, mismatch, then done and old session revoked 
+    auth/confirm/test/journeys.spec.mjs:198:1 › email change first link then both ──────────────────
+    auth/confirm/test/journeys.spec.mjs:236:1 › expired link ───────────────────────────────────────
+    auth/confirm/test/journeys.spec.mjs:252:1 › network error keeps the button and the token ───────
+    auth/confirm/test/journeys.spec.mjs:309:1 › hosted signup link and already used ────────────────
+    auth/confirm/test/journeys.spec.mjs:339:1 › hosted recovery link ───────────────────────────────
+    auth/confirm/test/journeys.spec.mjs:370:1 › hosted email change when the project sends the mail 
