@@ -316,8 +316,8 @@ async function verifyHttpStatus(page, status) {
   await open(page, "?token_hash=abc&type=signup");
   await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
   await page.getByRole("button", { name: "Confirm email" }).click();
-  await expect(page.getByText("Couldn't confirm. Check your connection and try again.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "This link has expired" })).toHaveCount(0);
+  await expect(page.getByText("Couldn't confirm. Check your connection and try again.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm email" })).toBeEnabled();
 }
 
