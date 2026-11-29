@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { shot as maskShot } from "../../../e2e/shot.mjs";
 
 const mode = process.env.MODE || "local";
 const art = process.env.ARTIFACTS || "/tmp/53-web";
@@ -94,7 +95,7 @@ async function shot(page, name) {
   if (red) return;
   for (const [w, h] of [[375, 667], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.screenshot({ path: `${art}/phone/${name}-${w}x${h}.png` });
+    await maskShot(page, { path: `${art}/phone/${name}-${w}x${h}.png` });
   }
   await page.setViewportSize({ width: 390, height: 844 });
 }
@@ -346,6 +347,86 @@ test("network error keeps the button and the token", async ({ page }) => {
   await page.unroute("**/auth/v1/verify**");
   await page.getByRole("button", { name: "Confirm email" }).click();
   await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+});
+
+test("mismatch error stays above the keyboard with focus on confirm", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  test.setTimeout(120000);
+  const user = red ? null : await newUser();
+  if (user) await call(api, anon, "/auth/v1/verify", { body: { type: "signup", token_hash: user.token } });
+  const token = user && await (await call(api, anon, "/auth/v1/recover", { body: { email: user.email } }), inbox(user.email, "recovery"));
+  const q = token ? `?token_hash=${token}&type=recovery` : "?token_hash=x&type=recovery";
+  await open(page, q);
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  if (red) return;
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  const rows = [];
+  for (const [w, h] of [[375, 363], [390, 363]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.locator("#pw1").fill("long-enough-1");
+    await page.locator("#pw2").fill("long-enough-2");
+    await page.locator("#pw2").press("Enter");
+    await expect(page.getByText("Passwords don't match.")).toBeVisible();
+    const measured = await page.evaluate(() => {
+      const view = window.visualViewport;
+      const limit = view ? view.offsetTop + view.height : window.innerHeight;
+      const box = document.getElementById("mismatch").getBoundingClientRect();
+      const outline = (id) => {
+        const style = getComputedStyle(document.getElementById(id));
+        return { style: style.outlineStyle, width: style.outlineWidth };
+      };
+      return {
+        active: document.activeElement && document.activeElement.id,
+        bottom: Math.round(box.bottom * 10) / 10,
+        limit: Math.round(limit * 10) / 10,
+        pw1: outline("pw1"),
+        pw2: outline("pw2"),
+      };
+    });
+    console.log("viewport " + w + "x" + h + " " + JSON.stringify(measured));
+    rows.push(measured);
+    if (process.env.WRITE_SHOTS === "1" && w === 375 && h === 363) {
+      await maskShot(page, { path: `${art}/phone/06-reset-keyboard-${w}x${h}.png` });
+    }
+  }
+  for (const row of rows) {
+    expect(row.active).toBe("pw2");
+    expect(row.bottom).toBeLessThanOrEqual(row.limit);
+    expect(row.pw2.style).toBe("solid");
+    expect(row.pw2.width).not.toBe("0px");
+    expect(row.pw1.style).toBe("none");
+  }
+});
+
+test("reload before the tap says to open the email link", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  test.setTimeout(120000);
+  const user = red ? null : await newUser();
+  const q = user ? `?token_hash=${user.token}&type=signup` : "?token_hash=x&type=signup";
+  const rows = [];
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const hit = await open(page, q);
+    await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+    expect(hit.n).toBe(0);
+    if (red) return;
+    await page.reload();
+    const heading = await page.locator("h1").innerText();
+    const lede = await page.locator("#lede").innerText();
+    const expired = await page.getByRole("heading", { name: "This link has expired" }).count();
+    const reopen = heading === "Open the link again" ? 1 : 0;
+    const ledeOk = lede === "Open the link from the email again." ? 1 : 0;
+    console.log("viewport " + w + "x" + h + " expired " + expired + " reopen " + reopen + " lede " + ledeOk);
+    rows.push({ expired, reopen, ledeOk });
+  }
+  for (const row of rows) {
+    expect(row.expired).toBe(0);
+    expect(row.reopen).toBe(1);
+    expect(row.ledeOk).toBe(1);
+  }
+  const verify = await call(api, anon, "/auth/v1/verify", { body: { type: "signup", token_hash: user.token } });
+  expect(verify.status).toBe(200);
 });
 
 let tmDomain = "";
