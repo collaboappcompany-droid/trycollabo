@@ -1,0 +1,152 @@
+name: pr-checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+          github-token: ${{ github.token }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.65.1
+      - name: Install Playwright
+        run: |
+          npm install --no-fund --no-audit --no-save @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Run journeys against local Supabase
+        env:
+          MODE: local
+          BASE_URL: http://127.0.0.1:4173
+          MAILPIT_URL: http://127.0.0.1:54324
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          set -euo pipefail
+          supabase init
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("supabase/config.toml")
+          t = p.read_text()
+          def once(old, new):
+              global t
+              if old not in t:
+                  raise SystemExit("config missing: " + old)
+              t = t.replace(old, new, 1)
+          once('site_url = "http://127.0.0.1:3000"', 'site_url = "http://127.0.0.1:4173"')
+          once("enable_confirmations = false", "enable_confirmations = true")
+          once("otp_expiry = 3600", "otp_expiry = 120")
+          once("email_sent = 2", "email_sent = 100")
+          root = Path("supabase/templates")
+          root.mkdir(parents=True, exist_ok=True)
+          pages = {
+              "confirmation": "signup",
+              "recovery": "recovery",
+              "email_change": "email_change",
+          }
+          extra = ""
+          for name, kind in pages.items():
+              extra += '[auth.email.template.%s]\nsubject = "Confirm"\ncontent_path = "./supabase/templates/%s.html"\n\n' % (name, name)
+              (root / (name + ".html")).write_text('<a href="{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=%s">Open</a>\n' % kind)
+          p.write_text(t + extra)
+          PY
+          supabase start -x studio -x realtime -x storage-api -x imgproxy -x edge-runtime -x logflare -x vector -x postgres-meta -x supavisor
+          auth=$(docker ps -qf name=supabase_auth)
+          docker restart "$auth" >/dev/null
+          for _i in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' "$auth")" = healthy ]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' "$auth")" = healthy
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          temp = Path(os.environ["RUNNER_TEMP"])
+          text = (temp / "sb.env").read_text()
+          def grab(name):
+              m = re.search(rf'^{name}="(.*)"$', text, re.M)
+              if not m:
+                  raise SystemExit("missing " + name)
+              return m.group(1)
+          (temp / "sb.export").write_text(
+              "SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n" % (grab("API_URL"), grab("ANON_KEY"))
+          )
+          os.chmod(temp / "sb.export", 0o600)
+          PY
+          rm -f "$RUNNER_TEMP/sb.env"
+          set -a
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/sb.export"
+          set +a
+          rm -f "$RUNNER_TEMP/sb.export"
+          export ARTIFACTS="$RUNNER_TEMP/journeys"
+          python3 -m http.server 4173 --bind 127.0.0.1 >"$RUNNER_TEMP/http.log" 2>&1 &
+          ready=0
+          for _i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            if curl -sf -o /dev/null "$BASE_URL/auth/confirm/"; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          npx playwright test --config auth/confirm/test/playwright.config.mjs auth/confirm/test/journeys.spec.mjs --reporter=line --reporter=html
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+
+  artifacts-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan artifacts for emails, JWTs, and service keys
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          root = "artifacts"
+          email = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+          jwt = re.compile(r"eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+")
+          service = re.compile(r"sb_secret_[A-Za-z0-9_\-]+")
+          images = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+          def mask(value):
+              if len(value) <= 4:
+                  return "****"
+              return value[:2] + ("*" * min(12, len(value) - 4)) + value[-2:]
+          hits = 0
+          files = 0
+          image_files = 0
+          if os.path.isdir(root):
+              for dirpath, _, names in os.walk(root):
+                  for name in names:
+                      path = os.path.join(dirpath, name)
+                      files += 1
+                      if os.path.splitext(name)[1].lower() in images:
+                          image_files += 1
+                      data = open(path, "rb").read().decode("latin-1")
+                      for n, line in enumerate(data.split("\n"), 1):
+                          for kind, rx in (("email", email), ("jwt", jwt), ("service", service)):
+                              for m in rx.finditer(line):
+                                  hits += 1
+                                  print("%s:%d %s %s" % (path, n, kind, mask(m.group())))
+          print("coverage: text bytes of every file under artifacts/; PNG JPEG GIF WebP pixels are not OCR-scanned (%d image files, %d files)" % (image_files, files))
+          print("hits %d" % hits)
+          sys.exit(1 if hits else 0)
+          PY
