@@ -1,0 +1,37 @@
+SHA 6650e37fab8f98259b41f1c17c3613c24d2d37a1
+EXIT 1
+
+
+Running 1 test using 1 worker
+
+(node:3662) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:3662) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] auth/confirm/test/journeys.spec.mjs:294:1 › recovery session is not kept after verify and a reload
+  1) auth/confirm/test/journeys.spec.mjs:294:1 › recovery session is not kept after verify and a reload 
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "access_token"
+    Received string:        "{\"sb-127-auth-token\":\"{\\\"access_token\\\":\\\"<test-user>\\\",\\\"token_type\\\":\\\"bearer\\\",\\\"expires_in\\\":3600,\\\"refresh_token\\\":\\\"refresh-token\\\",\\\"user\\\":{\\\"id\\\":\\\"<test-user>\\\",\\\"aud\\\":\\\"authenticated\\\",\\\"role\\\":\\\"authenticated\\\",\\\"email\\\":\\\"<test-user>\\\"},\\\"expires_at\\\":1795964334}\"}
+    {}"
+
+      304 |   await page.reload();
+      305 |   const bag = await page.evaluate(() => JSON.stringify(localStorage) + "\n" + JSON.stringify(sessionStorage));
+    > 306 |   expect(bag).not.toContain("access_token");
+          |                   ^
+      307 |   expect(bag).not.toContain("refresh_token");
+      308 | });
+      309 |
+        at /agent/repos/trycollabo/auth/confirm/test/journeys.spec.mjs:306:19
+
+    Error Context: ../../../tmp/pw-results/journeys-recovery-session--3280b-t-after-verify-and-a-reload/error-context.md
+
+
+  1 failed
+    auth/confirm/test/journeys.spec.mjs:294:1 › recovery session is not kept after verify and a reload 

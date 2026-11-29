@@ -1,0 +1,46 @@
+SHA 6650e37fab8f98259b41f1c17c3613c24d2d37a1
+EXIT 1
+
+
+Running 1 test using 1 worker
+
+(node:3751) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:3751) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] auth/confirm/test/journeys.spec.mjs:324:1 › verifyOtp 429 shows the error state
+  1) auth/confirm/test/journeys.spec.mjs:324:1 › verifyOtp 429 shows the error state ───────────────
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('heading', { name: 'This link has expired' })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'This link has expired' })
+        9 × locator resolved to 1 element
+          - unexpected value "1"
+
+
+      317 |   await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+      318 |   await page.getByRole("button", { name: "Confirm email" }).click();
+    > 319 |   await expect(page.getByRole("heading", { name: "This link has expired" })).toHaveCount(0);
+          |                                                                              ^
+      320 |   await expect(page.getByText("Couldn't confirm. Check your connection and try again.")).toBeVisible();
+      321 |   await expect(page.getByRole("button", { name: "Confirm email" })).toBeEnabled();
+      322 | }
+        at verifyHttpStatus (/agent/repos/trycollabo/auth/confirm/test/journeys.spec.mjs:319:78)
+        at /agent/repos/trycollabo/auth/confirm/test/journeys.spec.mjs:326:3
+
+    Error Context: ../../../tmp/pw-results/journeys-verifyOtp-429-shows-the-error-state/error-context.md
+
+
+  1 failed
+    auth/confirm/test/journeys.spec.mjs:324:1 › verifyOtp 429 shows the error state ────────────────

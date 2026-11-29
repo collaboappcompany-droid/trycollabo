@@ -1,0 +1,16 @@
+SHA 6650e37fab8f98259b41f1c17c3613c24d2d37a1
+EXIT 0
+
+
+Running 1 test using 1 worker
+
+(node:3840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:3840) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] auth/confirm/test/journeys.spec.mjs:329:1 › verifyOtp 500 shows the error state
+  1 passed (771ms)
