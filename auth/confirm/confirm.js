@@ -105,6 +105,23 @@ function showExpired() {
   titleEl.focus();
 }
 
+function showReopen() {
+  paint("mail", "Open the link again", "Open the link from the email again.", "", false);
+  titleEl.focus();
+}
+
+function showMismatch() {
+  mismatch.className = "bad";
+  mismatch.innerHTML = glyph("error", 16) + "Passwords don't match.";
+  pw2.setAttribute("aria-invalid", "true");
+  pw2.focus({ preventScroll: true });
+  const view = window.visualViewport;
+  const top = view ? view.offsetTop : 0;
+  const bottom = view ? view.offsetTop + view.height : window.innerHeight;
+  const box = mismatch.getBoundingClientRect();
+  if (box.top < top || box.bottom > bottom) mismatch.scrollIntoView({ block: "center", inline: "nearest" });
+}
+
 function showNet() {
   busy(go, false);
   go.textContent = goLabel;
@@ -196,10 +213,7 @@ form.addEventListener("submit", async (event) => {
   }
   pw1.removeAttribute("aria-invalid");
   if (next !== again) {
-    mismatch.className = "bad";
-    mismatch.innerHTML = glyph("error", 16) + "Passwords don't match.";
-    pw2.setAttribute("aria-invalid", "true");
-    pw2.focus();
+    showMismatch();
     return;
   }
   pw2.removeAttribute("aria-invalid");
@@ -240,5 +254,6 @@ form.addEventListener("submit", async (event) => {
 });
 
 const prompt = PROMPT[link.type];
-if (!link.token_hash || !prompt) showExpired();
+if (!link.token_hash && !link.type) showReopen();
+else if (!link.token_hash || !prompt) showExpired();
 else paint(prompt[0], prompt[1], prompt[2], prompt[3], false);
