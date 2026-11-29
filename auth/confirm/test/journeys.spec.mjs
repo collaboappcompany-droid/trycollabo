@@ -11,8 +11,14 @@ const red = mode === "red";
 const local = mode === "local";
 const hosted = mode === "hosted";
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   fs.mkdirSync(art + "/phone", { recursive: true });
+  const base = process.env.BASE_URL || "http://127.0.0.1:4173";
+  const diskJs = fs.readFileSync(new URL("../confirm.js", import.meta.url), "utf8");
+  const diskHtml = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const gotJs = await fetch(base + "/auth/confirm/confirm.js").then((r) => r.text());
+  const gotHtml = await fetch(base + "/auth/confirm/").then((r) => r.text());
+  if (gotJs !== diskJs || gotHtml !== diskHtml) throw new Error("served page does not match the working tree");
 });
 
 function addr() {
@@ -107,9 +113,14 @@ test("unknown link shows expired and does not verify", async ({ page }) => {
   if (red) return;
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+  const html = await (await page.request.get("/auth/confirm/")).text();
+  expect(html).toContain("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js");
+  expect(html).toContain('integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"');
+  expect(html).toContain('crossorigin="anonymous"');
   const js = await (await page.request.get("/auth/confirm/confirm.js")).text();
   expect(js).not.toContain("service_role");
   expect(js).not.toContain("email=");
+  expect(js).toContain("persistSession: false");
   await expect(page.getByRole("link", { name: "About Collabo" })).toHaveAttribute("href", "/");
 });
 
@@ -258,6 +269,68 @@ test("expired link", async ({ page }) => {
   expect(denied.status).not.toBe(200);
 });
 
+function sessionBody() {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({
+    sub: "00000000-0000-4000-8000-000000000001",
+    email: "person@example.com",
+    role: "authenticated",
+    exp: 1999999999,
+  })).toString("base64url");
+  return {
+    access_token: header + "." + payload + ".sig",
+    token_type: "bearer",
+    expires_in: 3600,
+    refresh_token: "refresh-token",
+    user: {
+      id: "00000000-0000-4000-8000-000000000001",
+      aud: "authenticated",
+      role: "authenticated",
+      email: "person@example.com",
+    },
+  };
+}
+
+test("recovery session is not kept after verify and a reload", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  await page.route("**/auth/v1/verify**", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(sessionBody()),
+  }));
+  await open(page, "?token_hash=abc&type=recovery");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+  await page.reload();
+  const bag = await page.evaluate(() => JSON.stringify(localStorage) + "\n" + JSON.stringify(sessionStorage));
+  expect(bag).not.toContain("access_token");
+  expect(bag).not.toContain("refresh_token");
+});
+
+async function verifyHttpStatus(page, status) {
+  await page.route("**/auth/v1/verify**", (route) => route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify({ error_code: status === 429 ? "over_request_rate_limit" : "unexpected_failure", msg: status === 429 ? "Request rate limit reached" : "Internal server error" }),
+  }));
+  await open(page, "?token_hash=abc&type=signup");
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Couldn't confirm. Check your connection and try again.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link has expired" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Confirm email" })).toBeEnabled();
+}
+
+test("verifyOtp 429 shows the error state", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  await verifyHttpStatus(page, 429);
+});
+
+test("verifyOtp 500 shows the error state", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  await verifyHttpStatus(page, 500);
+});
+
 test("network error keeps the button and the token", async ({ page }) => {
   test.skip(hosted, "local journey");
   const user = red ? null : await newUser();
@@ -345,7 +418,8 @@ async function pollTm(box, type) {
   throw new Error("no hosted mail " + type);
 }
 function remember(email, id) {
-  fs.appendFileSync(art + "/hosted-users.txt", `email: ${email}\nauth user id: ${id || "missing"}\n`);
+  const file = process.env.HOSTED_ID_LOG || "/tmp/53-web-hosted-ids.txt";
+  fs.appendFileSync(file, `email: ${email}\nauth user id: ${id || "missing"}\n`);
 }
 
 test("hosted signup link and already used", async ({ page }) => {
