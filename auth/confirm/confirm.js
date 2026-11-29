@@ -1,4 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm";
+const { createClient } = globalThis.supabase;
 
 const HOSTED_URL = "https://vqzaoqkhtitiylredtuw.supabase.co";
 const HOSTED_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxemFvcWtodGl0aXlscmVkdHV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzMDcyMDYsImV4cCI6MjA5NDg4MzIwNn0._Pr1kvouf4xWPC3T7rOp246cMGgp4ztyEtUnyYKKODA";
@@ -47,7 +47,7 @@ function client() {
   const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
   const over = local && window.__COLLABO_SUPABASE__;
   db = createClient((over && over.url) || HOSTED_URL, (over && over.key) || HOSTED_KEY, {
-    auth: { detectSessionInUrl: false, persistSession: true },
+    auth: { detectSessionInUrl: false, persistSession: false },
   });
   return db;
 }
@@ -83,6 +83,16 @@ function offline(error) {
   if (!error) return false;
   if (error.name === "AuthRetryableFetchError" || error.status === 0) return true;
   return /fetch|network|load failed/i.test(error.message || "");
+}
+
+function expiredToken(error) {
+  const status = Number(error.status || 0);
+  if (status === 429 || status >= 500) return false;
+  if (offline(error)) return false;
+  const code = String(error.code || "");
+  if (code === "otp_expired" || code === "otp_disabled") return true;
+  const msg = String(error.message || "").toLowerCase();
+  return msg.includes("expired") || msg.includes("invalid");
 }
 
 function helpLine(kind, text) {
@@ -136,8 +146,8 @@ go.addEventListener("click", async () => {
   try {
     const { data, error } = await client().auth.verifyOtp({ token_hash: link.token_hash, type: link.type });
     if (error) {
-      if (offline(error)) showNet();
-      else showExpired();
+      if (expiredToken(error)) showExpired();
+      else showNet();
       return;
     }
     // The first of two email-change links returns 200 and no user.
