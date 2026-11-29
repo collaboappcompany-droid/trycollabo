@@ -108,7 +108,7 @@ async function open(page, query) {
 
 test("unknown link shows expired and does not verify", async ({ page }) => {
   const hit = await open(page, "?token_hash=x&type=nope");
-  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link has vanished" })).toBeVisible();
   expect(hit.n).toBe(0);
   expect(page.url()).not.toContain("token_hash");
   if (red) return;
