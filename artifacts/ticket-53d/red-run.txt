@@ -1,0 +1,218 @@
+
+Running 3 tests using 1 worker
+
+(node:40110) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/3] auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box
+auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box
+53d ring updated 375x667 {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+53d ring expired 375x667 {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+53d ring updated 390x844 {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+53d ring expired 390x844 {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+  1) auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box 
+
+    Error: updated 375x667 focus ring {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      670 |       expect(ring.id).toBe("title");
+      671 |       const thin = ring.style === "none" || (ring.style === "solid" && parseFloat(ring.width) <= 2 && ring.color === ACCENT);
+    > 672 |       expect.soft(thin, `${state} ${w}x${h} focus ring ${JSON.stringify(ring)}`).toBe(true);
+          |                                                                                  ^
+      673 |     }
+      674 |   }
+      675 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:672:82
+
+    Error: expired 375x667 focus ring {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      670 |       expect(ring.id).toBe("title");
+      671 |       const thin = ring.style === "none" || (ring.style === "solid" && parseFloat(ring.width) <= 2 && ring.color === ACCENT);
+    > 672 |       expect.soft(thin, `${state} ${w}x${h} focus ring ${JSON.stringify(ring)}`).toBe(true);
+          |                                                                                  ^
+      673 |     }
+      674 |   }
+      675 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:672:82
+
+    Error: updated 390x844 focus ring {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      670 |       expect(ring.id).toBe("title");
+      671 |       const thin = ring.style === "none" || (ring.style === "solid" && parseFloat(ring.width) <= 2 && ring.color === ACCENT);
+    > 672 |       expect.soft(thin, `${state} ${w}x${h} focus ring ${JSON.stringify(ring)}`).toBe(true);
+          |                                                                                  ^
+      673 |     }
+      674 |   }
+      675 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:672:82
+
+    Error: expired 390x844 focus ring {"id":"title","style":"auto","width":"1px","color":"rgb(0, 95, 204)"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      670 |       expect(ring.id).toBe("title");
+      671 |       const thin = ring.style === "none" || (ring.style === "solid" && parseFloat(ring.width) <= 2 && ring.color === ACCENT);
+    > 672 |       expect.soft(thin, `${state} ${w}x${h} focus ring ${JSON.stringify(ring)}`).toBe(true);
+          |                                                                                  ^
+      673 |     }
+      674 |   }
+      675 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:672:82
+
+    Error Context: ../../../tmp/pw-results/journeys-53d-the-focused-h-63e49--none-never-the-browser-box/error-context.md
+
+
+(node:40117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[2/3] auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44
+auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44
+53d targets 375x667 [{"name":"Collabo","w":126.1,"h":20},{"name":"About Collabo","w":97.1,"h":44},{"name":"Terms","w":42.2,"h":44},{"name":"Privacy","w":50,"h":44}]
+
+53d targets 390x844 [{"name":"Collabo","w":126.1,"h":20},{"name":"About Collabo","w":97.1,"h":44},{"name":"Terms","w":42.2,"h":44},{"name":"Privacy","w":50,"h":44}]
+
+  2) auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44 
+
+    Error: Collabo height at 375x667
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    20
+
+      691 |     for (const b of boxes) {
+      692 |       expect.soft(b.w, `${b.name} width at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+    > 693 |       expect.soft(b.h, `${b.name} height at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+          |                                                         ^
+      694 |     }
+      695 |   }
+      696 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:693:57
+
+    Error: Terms width at 375x667
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    42.2
+
+      690 |     expect(boxes.map((b) => b.name)).toEqual(["Collabo", "About Collabo", "Terms", "Privacy"]);
+      691 |     for (const b of boxes) {
+    > 692 |       expect.soft(b.w, `${b.name} width at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+          |                                                        ^
+      693 |       expect.soft(b.h, `${b.name} height at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+      694 |     }
+      695 |   }
+        at auth/confirm/test/journeys.spec.mjs:692:56
+
+    Error: Collabo height at 390x844
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    20
+
+      691 |     for (const b of boxes) {
+      692 |       expect.soft(b.w, `${b.name} width at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+    > 693 |       expect.soft(b.h, `${b.name} height at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+          |                                                         ^
+      694 |     }
+      695 |   }
+      696 |   expect(seen.hosted).toBe(0);
+        at auth/confirm/test/journeys.spec.mjs:693:57
+
+    Error: Terms width at 390x844
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    42.2
+
+      690 |     expect(boxes.map((b) => b.name)).toEqual(["Collabo", "About Collabo", "Terms", "Privacy"]);
+      691 |     for (const b of boxes) {
+    > 692 |       expect.soft(b.w, `${b.name} width at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+          |                                                        ^
+      693 |       expect.soft(b.h, `${b.name} height at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+      694 |     }
+      695 |   }
+        at auth/confirm/test/journeys.spec.mjs:692:56
+
+    Error Context: ../../../tmp/pw-results/journeys-53d-the-wordmark--3b12e-ter-link-are-at-least-44x44/error-context.md
+
+
+(node:40122) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/3] auth/confirm/test/journeys.spec.mjs:699:1 › 53d: Email changed says to go back to the phone
+  3) auth/confirm/test/journeys.spec.mjs:699:1 › 53d: Email changed says to go back to the phone ───
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Go back to Collabo on your phone')
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "soft toBeVisible" getByText('Go back to Collabo on your phone') with timeout 2000ms
+      - waiting for getByText('Go back to Collabo on your phone')
+
+
+      704 |     await reach(page, "changed");
+      705 |     await snap(page, "email-changed", w, h);
+    > 706 |     await expect.soft(page.getByText("Go back to Collabo on your phone")).toBeVisible({ timeout: 2000 });
+          |                                                                           ^
+      707 |   }
+      708 |   expect(seen.hosted).toBe(0);
+      709 | });
+        at auth/confirm/test/journeys.spec.mjs:706:75
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Go back to Collabo on your phone')
+    Expected: visible
+    Timeout: 2000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "soft toBeVisible" getByText('Go back to Collabo on your phone') with timeout 2000ms
+      - waiting for getByText('Go back to Collabo on your phone')
+
+
+      704 |     await reach(page, "changed");
+      705 |     await snap(page, "email-changed", w, h);
+    > 706 |     await expect.soft(page.getByText("Go back to Collabo on your phone")).toBeVisible({ timeout: 2000 });
+          |                                                                           ^
+      707 |   }
+      708 |   expect(seen.hosted).toBe(0);
+      709 | });
+        at auth/confirm/test/journeys.spec.mjs:706:75
+
+    Error Context: ../../../tmp/pw-results/journeys-53d-Email-changed-says-to-go-back-to-the-phone/error-context.md
+
+
+  3 failed
+    auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box 
+    auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44 
+    auth/confirm/test/journeys.spec.mjs:699:1 › 53d: Email changed says to go back to the phone ────

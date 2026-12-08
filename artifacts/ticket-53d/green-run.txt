@@ -1,0 +1,28 @@
+
+Running 7 tests using 1 worker
+
+(node:40686) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/7] auth/confirm/test/journeys.spec.mjs:109:1 › unknown link shows expired and does not verify
+[2/7] auth/confirm/test/journeys.spec.mjs:295:1 › recovery session is not kept after verify and a reload
+[3/7] auth/confirm/test/journeys.spec.mjs:325:1 › verifyOtp 429 shows the error state
+[4/7] auth/confirm/test/journeys.spec.mjs:330:1 › verifyOtp 500 shows the error state
+[5/7] auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box
+auth/confirm/test/journeys.spec.mjs:656:1 › 53d: the focused heading shows a thin accent ring or none, never the browser box
+53d ring updated 375x667 {"id":"title","style":"none","width":"3px","color":"rgb(255, 255, 255)"}
+
+53d ring expired 375x667 {"id":"title","style":"none","width":"3px","color":"rgb(255, 255, 255)"}
+
+53d ring updated 390x844 {"id":"title","style":"none","width":"3px","color":"rgb(255, 255, 255)"}
+
+53d ring expired 390x844 {"id":"title","style":"none","width":"3px","color":"rgb(255, 255, 255)"}
+
+[6/7] auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44
+auth/confirm/test/journeys.spec.mjs:678:1 › 53d: the wordmark link and every footer link are at least 44x44
+53d targets 375x667 [{"name":"Collabo","w":126.1,"h":44},{"name":"About Collabo","w":97.1,"h":44},{"name":"Terms","w":44,"h":44},{"name":"Privacy","w":50,"h":44}]
+
+53d targets 390x844 [{"name":"Collabo","w":126.1,"h":44},{"name":"About Collabo","w":97.1,"h":44},{"name":"Terms","w":44,"h":44},{"name":"Privacy","w":50,"h":44}]
+
+[7/7] auth/confirm/test/journeys.spec.mjs:699:1 › 53d: Email changed says to go back to the phone
+  7 passed (3.0s)

@@ -27,6 +27,7 @@ const panel = document.getElementById("panel");
 const mark = document.getElementById("mark");
 const titleEl = document.getElementById("title");
 const ledeEl = document.getElementById("lede");
+const backEl = document.getElementById("back");
 const form = document.getElementById("form");
 const pw1 = document.getElementById("pw1");
 const pw2 = document.getElementById("pw2");
@@ -57,6 +58,7 @@ function paint(icon, heading, lede, button, sheet) {
   mark.innerHTML = icon ? glyph(icon, 48) : "";
   titleEl.textContent = heading;
   ledeEl.textContent = lede;
+  backEl.textContent = "";
   document.title = heading + " — Collabo";
   form.hidden = !sheet;
   panel.classList.toggle("top", !!sheet);
@@ -191,6 +193,7 @@ go.addEventListener("click", async () => {
       paint("check", "One more step", "We've confirmed this address. Now tap the link we sent to your other email address to finish the change.", "", false);
     } else if (link.type === "email_change") {
       paint("check", "Email changed", "Your Collabo email is now " + email + ".", "", false);
+      backEl.textContent = "Go back to Collabo on your phone.";
     } else {
       paint("check", "Email confirmed", "Go back to Collabo on your phone and log in.", "", false);
     }

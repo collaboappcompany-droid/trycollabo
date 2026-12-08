@@ -29,6 +29,7 @@ header {
   border-bottom: 1px solid var(--divider);
   flex: none;
 }
+header a { display: flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
 header img { height: 1.25rem; width: auto; display: block; }
 main {
   flex: 1;
@@ -49,8 +50,12 @@ h1 {
   line-height: 1.2;
   text-align: center;
 }
-#lede { margin: 0; color: var(--muted); font-size: .9375rem; line-height: 1.45; text-align: center; }
+#lede, #back { margin: 0; color: var(--muted); font-size: .9375rem; line-height: 1.45; text-align: center; }
+#back { margin-top: .5rem; }
+#back:empty { display: none; }
 main.top h1, main.top #lede { text-align: left; }
+/* The heading takes focus from script only, so it gets no ring (a box reads as a button). */
+#title:focus { outline: none; }
 #form { margin-top: .25rem; }
 #form[hidden] { display: none; }
 label { display: block; margin: 1rem 0 .5rem; font-size: .875rem; font-weight: 600; }
@@ -133,9 +138,11 @@ footer a {
   color: var(--text);
   font-size: .9375rem;
   text-underline-offset: .2rem;
+  min-width: 2.75rem;
   min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

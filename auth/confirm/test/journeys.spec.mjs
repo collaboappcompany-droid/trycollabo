@@ -612,3 +612,98 @@ test("hosted email change when the project sends the mail", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
   await expect(page.getByText(other.address)).toBeVisible();
 });
+
+// 53d: email link page polish. Auth is stubbed on the page origin (127.0.0.1),
+// so these run with no Supabase and make no hosted calls.
+const PHONES = [[375, 667], [390, 844]];
+const ACCENT = "rgb(229, 230, 227)";
+
+async function stubbed(page) {
+  const seen = { hosted: 0 };
+  page.on("request", (req) => { if (req.url().includes("supabase.co")) seen.hosted += 1; });
+  await page.addInitScript(() => { window.__COLLABO_SUPABASE__ = { url: location.origin, key: "stub-key" }; });
+  await page.route("**/auth/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/logout")) return route.fulfill({ status: 204 });
+    const body = path.endsWith("/user") ? sessionBody().user : sessionBody();
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  return seen;
+}
+
+async function reach(page, state) {
+  if (state === "expired") {
+    await page.goto("/auth/confirm/?token_hash=x&type=nope");
+    await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+  } else if (state === "updated") {
+    await page.goto("/auth/confirm/?token_hash=abc&type=recovery");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("#pw1").fill("long-enough-1");
+    await page.locator("#pw2").fill("long-enough-1");
+    await page.locator("#pw2").press("Enter");
+    await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
+  } else {
+    await page.goto("/auth/confirm/?token_hash=abc&type=email_change");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Email changed" })).toBeVisible();
+  }
+}
+
+async function snap(page, name, w, h) {
+  await maskShot(page, { path: `${art}/phone/53d-${name}-${w}x${h}.png` });
+}
+
+test("53d: the focused heading shows a thin accent ring or none, never the browser box", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const seen = await stubbed(page);
+  for (const [w, h] of PHONES) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const state of ["updated", "expired"]) {
+      await reach(page, state);
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement;
+        const s = getComputedStyle(el);
+        return { id: el.id, style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
+      });
+      console.log(`53d ring ${state} ${w}x${h} ${JSON.stringify(ring)}`);
+      await snap(page, `ring-${state}`, w, h);
+      expect(ring.id).toBe("title");
+      const thin = ring.style === "none" || (ring.style === "solid" && parseFloat(ring.width) <= 2 && ring.color === ACCENT);
+      expect.soft(thin, `${state} ${w}x${h} focus ring ${JSON.stringify(ring)}`).toBe(true);
+    }
+  }
+  expect(seen.hosted).toBe(0);
+});
+
+test("53d: the wordmark link and every footer link are at least 44x44", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const seen = await stubbed(page);
+  for (const [w, h] of PHONES) {
+    await page.setViewportSize({ width: w, height: h });
+    await reach(page, "expired");
+    const boxes = await page.evaluate(() => [...document.querySelectorAll("header a, footer a")].map((a) => {
+      const r = a.getBoundingClientRect();
+      return { name: a.textContent.trim() || a.querySelector("img").alt, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 };
+    }));
+    console.log(`53d targets ${w}x${h} ${JSON.stringify(boxes)}`);
+    await snap(page, "targets", w, h);
+    expect(boxes.map((b) => b.name)).toEqual(["Collabo", "About Collabo", "Terms", "Privacy"]);
+    for (const b of boxes) {
+      expect.soft(b.w, `${b.name} width at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+      expect.soft(b.h, `${b.name} height at ${w}x${h}`).toBeGreaterThanOrEqual(44);
+    }
+  }
+  expect(seen.hosted).toBe(0);
+});
+
+test("53d: Email changed says to go back to the phone", async ({ page }) => {
+  test.skip(hosted, "local journey");
+  const seen = await stubbed(page);
+  for (const [w, h] of PHONES) {
+    await page.setViewportSize({ width: w, height: h });
+    await reach(page, "changed");
+    await snap(page, "email-changed", w, h);
+    await expect.soft(page.getByText("Go back to Collabo on your phone")).toBeVisible({ timeout: 2000 });
+  }
+  expect(seen.hosted).toBe(0);
+});
